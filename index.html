@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#5b6abf">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="images/icon-192.png">
+    <title>英语背单词</title>
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:#f0f0f0;display:flex;justify-content:center;align-items:center;min-height:100vh;color:#2d2d2d;-webkit-font-smoothing:antialiased}
+        .phone{width:390px;height:760px;background:#fff;border-radius:28px;box-shadow:0 20px 60px rgba(0,0,0,.08);display:flex;flex-direction:column;position:relative;overflow:hidden}
+        ::-webkit-scrollbar{width:4px}
+        ::-webkit-scrollbar-thumb{background:#ddd;border-radius:4px}
+
+        .header-bar{background:#5b6abf;padding:16px 20px;color:#fff;flex-shrink:0;display:none;position:relative;z-index:66}
+        .header-bar.show{display:block}
+        .header-bar .top-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+        .header-bar .app-title{font-size:22px;font-weight:700;letter-spacing:1px}
+        .header-bar .header-actions{display:flex;gap:6px}
+        .header-bar .header-btn{font-size:11px;padding:4px 10px;border-radius:8px;border:none;cursor:pointer;font-weight:600;transition:all .15s}
+        .header-bar .header-btn.dev-btn{background:rgba(255,255,255,.15);color:rgba(255,255,255,.7)}
+        .header-bar .header-btn.dev-btn:hover{background:rgba(255,255,255,.25)}
+        .header-bar .header-btn.home-btn{background:rgba(255,255,255,.2);color:#fff;font-size:16px;padding:2px 8px}
+
+        .dev-panel{display:none;background:#fffbeb;border-bottom:1px solid #fde68a;padding:12px 16px;flex-shrink:0}
+        .dev-panel.show{display:block}
+        .dev-panel .dev-title{font-size:10px;font-weight:700;color:#b45309;margin-bottom:8px}
+        .dev-panel .dev-row{display:flex;gap:8px;margin-bottom:6px}
+        .dev-panel .dev-item{flex:1}
+        .dev-panel label{font-size:9px;font-weight:600;color:#b45309;text-transform:uppercase}
+        .dev-panel input[type=range]{width:100%;accent-color:#f59e0b;height:4px}
+        .dev-panel .dev-val{font-size:10px;font-weight:700;color:#92400e}
+        .dev-panel .dev-btns{display:flex;gap:4px}
+        .dev-panel .dev-btn-sm{flex:1;padding:4px 0;font-size:10px;font-weight:600;border-radius:6px;border:none;cursor:pointer;background:#fef3c7;color:#92400e}
+        .dev-panel .dev-btn-sm:active{background:#fde68a}
+
+        .content-area{flex:1;overflow:hidden;display:flex;flex-direction:column}
+
+        .home-view{flex:1;display:flex;flex-direction:column;overflow:hidden}
+        .splash-view.hidden,.home-view.hidden,.flash-view.hidden,.challenge-view.hidden,.quiz-view.hidden{display:none}
+        .home-selectors{padding:12px 16px 8px;flex-shrink:0;display:flex;gap:8px}
+        .home-selectors select{flex:1;padding:8px 10px;border:1px solid #e5e7eb;border-radius:12px;font-size:13px;background:#f9fafb;color:#374151;outline:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%239ca3af'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:28px}
+        .home-selectors select:focus{border-color:#5b6abf;box-shadow:0 0 0 2px rgba(91,106,191,.15)}
+        .home-search{padding:0 16px 10px;flex-shrink:0;position:relative}
+        .home-search input{width:100%;padding:8px 12px 8px 32px;border:1px solid #e5e7eb;border-radius:12px;font-size:13px;background:#f9fafb;outline:none}
+        .home-search input:focus{border-color:#5b6abf;box-shadow:0 0 0 2px rgba(91,106,191,.15)}
+        .home-search .search-icon{position:absolute;left:26px;top:8px;color:#9ca3af;font-size:14px}
+        .word-scroll{flex:1;overflow-y:auto;padding:0 16px 12px}
+        .word-scroll .empty-hint{text-align:center;color:#bbb;padding:40px 20px;font-size:14px}
+        .ov-actions{display:flex;gap:4px;padding:0 16px 8px;flex-shrink:0}
+        .ov-actions button{flex:1;padding:6px 0;border-radius:8px;border:none;font-size:11px;font-weight:600;cursor:pointer;background:#f9fafb;color:#9ca3af;transition:all .15s}
+        .ov-actions button:hover{background:#f3f4f6;color:#6b7280}
+        .word-item{display:flex;align-items:center;padding:10px 12px;border-radius:12px;margin-bottom:4px;cursor:pointer;transition:background .1s;gap:8px}
+        .word-item:active{background:#f3f4f6}
+        .word-item .wi-left{flex:1;min-width:0}
+        .word-item .wi-word{font-size:17px;font-weight:600;color:#1f2937}
+        .word-item .wi-meta{display:flex;align-items:center;gap:6px;margin-top:1px}
+        .word-item .wi-phonetic{font-size:12px;color:#9ca3af;font-family:Georgia,serif;font-style:italic}
+        .word-item .wi-meaning{font-size:14px;color:#6b7280}
+        .word-item .wi-right{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+        .word-item .wi-badge{font-size:9px;padding:2px 6px;border-radius:6px;font-weight:600}
+        .word-item .wi-mastery-dots{display:flex;gap:2px}
+        .word-item .wi-dot{width:5px;height:5px;border-radius:50%;background:#e5e7eb}
+        .word-item .wi-dot.filled{background:#5b6abf}
+        .wi-m0{background:#fff;border:1px solid #f3f4f6}
+        .wi-m1{background:#fef2f2;border:1px solid #fecaca}
+        .wi-m2{background:#fffbeb;border:1px solid #fde68a}
+        .wi-m3{background:#eff6ff;border:1px solid #bfdbfe}
+        .wi-m4{background:#eef2ff;border:1px solid #c7d2fe}
+        .wi-m5{background:#f0fdf4;border:1px solid #bbf7d0}
+        .badge-m1{background:#fecaca;color:#dc2626}
+        .badge-m2{background:#fde68a;color:#b45309}
+        .badge-m3{background:#bfdbfe;color:#2563eb}
+        .badge-m4{background:#c7d2fe;color:#4f46e5}
+        .badge-m5{background:#bbf7d0;color:#16a34a}
+
+        .flash-view{flex:1;display:flex;flex-direction:column;justify-content:center;padding:20px;overflow:hidden}
+        .fc-area{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center}
+        .fc-auto-bar{width:100%;height:3px;background:#f0f0f0;border-radius:2px;overflow:hidden;margin-bottom:12px;opacity:0;transition:opacity .3s}
+        .fc-auto-bar.show{opacity:1}
+        .fc-auto-fill{height:100%;background:#5b6abf;border-radius:2px;transition:width .1s linear}
+        .fc-wrapper{width:100%;aspect-ratio:1/1.1;perspective:1000px;cursor:pointer;max-height:380px}
+        .fc-inner{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,.2,.2,1);border-radius:20px}
+        .fc-inner.switching{animation:cardSwitch .9s cubic-bezier(.45,0,.55,1)}
+        @keyframes cardSwitch{0%{transform:rotateY(0deg) scale(1);opacity:1}40%{transform:rotateY(0deg) scale(.85);opacity:.3}100%{transform:rotateY(0deg) scale(1);opacity:1}}
+        .fc-front,.fc-back{position:absolute;inset:0;backface-visibility:hidden;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px}
+        .fc-front{background:#fff;border:1px solid #e5e7eb;transition:background .4s,border-color .4s,box-shadow .4s}
+        .fc-back{background:#eef2ff;border:1px solid #c7d2fe;transform:rotateY(180deg)}
+        .fc-word{font-size:38px;font-weight:700;color:#1f2937}
+        .fc-phonetic{color:#5b6abf;font-family:Georgia,serif;font-style:italic;margin-top:8px;font-size:18px}
+        .fc-speaker-btn{display:inline-flex;align-items:center;gap:4px;margin-top:16px;padding:6px 14px;border-radius:10px;border:none;cursor:pointer;font-size:12px;font-weight:600;background:#eef2ff;color:#5b6abf}
+        .fc-speaker-btn:active{background:#c7d2fe}
+        .fc-speaker-btn.slow{background:#fff7ed;color:#ea580c}
+        .fc-meaning{font-size:24px;font-weight:700;color:#312e81;text-align:center;line-height:1.5}
+        .fc-controls{display:flex;gap:16px;padding-top:24px;flex-shrink:0}
+        .fc-controls button{flex:1;padding:14px;border-radius:16px;border:none;font-size:15px;font-weight:700;cursor:pointer;transition:transform .1s}
+        .fc-controls button:active{transform:scale(.97)}
+        .fc-progress{display:flex;justify-content:center;gap:6px;padding:13px 0 0;flex-shrink:0;flex-wrap:wrap}
+        .fc-progress-dot{width:7px;height:7px;border-radius:50%;background:#e5e7eb;transition:all .25s}
+        .fc-progress-dot.done{background:#5b6abf}
+        .fc-progress-dot.current{background:#5b6abf;transform:scale(1.5);box-shadow:0 0 6px rgba(91,106,191,.35)}
+        .fc-btn-wrong{background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
+        .fc-btn-right{background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0}
+
+        .challenge-view{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;padding:12px 16px;gap:10px}
+        .challenge-card{flex:1;background:#fff;border-radius:16px;padding:20px;border:1px solid #f0f0f0;display:flex;align-items:center;gap:14px;cursor:pointer;transition:transform .1s;min-height:0}
+        .challenge-card:active{transform:scale(.98)}
+        .challenge-card.locked{opacity:.4;cursor:default}
+        .challenge-card .cc-icon{font-size:40px;flex-shrink:0}
+        .challenge-card .cc-body{flex:1;min-width:0}
+        .challenge-card .cc-title{font-size:19px;font-weight:700;color:#1f2937}
+        .challenge-card .cc-meta{font-size:13px;color:#9ca3af;margin-top:4px}
+        .challenge-card .cc-status{font-size:13px;font-weight:600;padding:5px 14px;border-radius:8px;flex-shrink:0}
+        .challenge-card .cc-status.ready{background:#eef2ff;color:#5b6abf}
+        .challenge-card .cc-status.locked-status{background:#f3f4f6;color:#9ca3af}
+        .challenge-card .cc-status.done{background:#f0fdf4;color:#16a34a}
+        .challenge-card.quiz{border-left:4px solid #5b6abf}
+        .challenge-card.test{border-left:4px solid #c8933b}
+        .challenge-card.exam{border-left:4px solid #d46464}
+
+        .quiz-view{flex:1;display:flex;flex-direction:column;overflow:hidden}
+
+        .bottom-bar{flex-shrink:0;border-top:1px solid #e5e7eb;background:#fff;position:relative;z-index:66}
+        .mini-stats{display:flex;align-items:center;gap:10px;padding:8px 16px}
+        .mini-stats .ms-pct{font-size:18px;font-weight:800;color:#5b6abf;min-width:42px}
+        .mini-stats .ms-bar{flex:1;height:4px;background:#f3f4f6;border-radius:2px;overflow:hidden}
+        .mini-stats .ms-bar-fill{height:100%;background:#5b6abf;border-radius:2px;transition:width .5s}
+        .mini-stats .ms-nums{font-size:12px;color:#9ca3af;white-space:nowrap}
+        .test-stats-row{display:flex;gap:6px;flex-wrap:wrap}
+        .test-stat-chip{flex:1;min-width:90px;background:#f9fafb;border-radius:10px;padding:6px 8px;text-align:center;font-size:11px;color:#9ca3af}
+        .test-stat-chip strong{font-size:15px;font-weight:700}
+        .test-stat-chip .tspass{color:#16a34a}.test-stat-chip .tsfail{color:#d46464}
+        .test-stat-chip.quiz-chip strong{color:#5b6abf}
+        .test-stat-chip.test-chip strong{color:#c8933b}
+        .test-stat-chip.exam-chip strong{color:#d46464}
+        .tab-bar{display:flex;padding:0 16px 8px;gap:4px}
+        .tab-btn{flex:1;padding:10px 0;border-radius:10px;border:none;font-size:13px;font-weight:700;cursor:pointer;transition:all .15s;background:transparent;color:#9ca3af}
+        .tab-btn.active{background:#eef2ff;color:#5b6abf}
+        .tab-btn:active{background:#f3f4f6}
+
+        /* 测试引擎 */
+        .test-setup{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
+        .test-setup.hidden{display:none}
+        .test-setup-icon{font-size:56px;margin-bottom:16px}
+        .test-setup-title{font-size:24px;font-weight:700;margin-bottom:4px}
+        .test-setup-meta{font-size:14px;color:#999;margin-bottom:32px;line-height:1.7}
+        .test-setup-meta span{display:inline-block;background:#f5f5f5;padding:3px 10px;border-radius:10px;margin:2px;font-weight:600;color:#777;font-size:11px}
+        .btn-test-start{width:100%;padding:16px;border-radius:16px;border:none;font-size:16px;font-weight:700;cursor:pointer;transition:transform .1s}
+        .btn-test-start:active{transform:scale(.98)}
+        .btn-test-start.quiz{background:linear-gradient(135deg,#5b6abf,#4a57a5);color:#fff;box-shadow:0 4px 20px rgba(74,87,165,.2)}
+        .btn-test-start.test{background:linear-gradient(135deg,#c8933b,#a67c2e);color:#fff;box-shadow:0 4px 20px rgba(168,124,46,.2)}
+        .btn-test-start.exam{background:linear-gradient(135deg,#d46464,#b84c4c);color:#fff;box-shadow:0 4px 20px rgba(180,76,76,.2)}
+
+        .test-active{flex:1;display:flex;flex-direction:column;padding:20px}
+        .test-active.hidden{display:none}
+        .test-top-bar{display:flex;justify-content:space-between;align-items:center;padding-bottom:6px}
+        .test-badge{font-size:13px;font-weight:700;padding:4px 12px;border-radius:8px}
+        .test-badge.quiz{background:#eef1f8;color:#5b6abf}
+        .test-badge.test{background:#fef4e0;color:#c8933b}
+        .test-badge.exam{background:#fef0f0;color:#d46464}
+        .test-type-tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:8px;background:#f5f5f5;color:#999}
+        .test-type-tag.choice.quiz-color{background:#eef1f8;color:#5b6abf}
+        .test-type-tag.spell.quiz-color{background:#fef0f0;color:#d46464}
+        .test-type-tag.choice.test-color{background:#fef4e0;color:#c8933b}
+        .test-type-tag.spell.test-color{background:#fef0f0;color:#d46464}
+        .test-type-tag.choice.exam-color,.test-type-tag.spell.exam-color{background:#fef0f0;color:#d46464}
+
+        .timer-row{display:flex;align-items:center;gap:8px;padding:8px 0 14px}
+        .timer-bar{flex:1;height:6px;background:#f0f0f0;border-radius:3px;overflow:hidden}
+        .timer-fill{height:100%;border-radius:3px;transition:width 1s linear,background .3s}
+        .timer-fill.green{background:#5a9e6f}.timer-fill.yellow{background:#e8b84b}.timer-fill.red{background:#d46464;animation:timerBlink .7s ease-in-out infinite}
+        @keyframes timerBlink{0%,100%{opacity:1}50%{opacity:.35}}
+        .timer-text{font-size:14px;font-weight:700;min-width:40px;text-align:right}
+        .timer-text.urgent{color:#d46464;animation:blink .6s infinite}
+        @keyframes blink{50%{opacity:.4}}
+
+        .q-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#999;padding:4px 0 14px}
+        .q-score{font-weight:700}.q-score.quiz{color:#5b6abf}.q-score.test{color:#c8933b}.q-score.exam{color:#d46464}
+        .q-card{background:#fafafa;border-radius:20px;padding:24px 20px;text-align:center;margin-bottom:14px;border:1px solid #f0f0f0;min-height:110px;display:flex;flex-direction:column;justify-content:center}
+        .q-word{font-size:36px;font-weight:700;color:#2d2d2d}.q-word.cn{font-size:28px}
+        .q-phonetic{font-size:15px;color:#999;font-family:Georgia,serif;font-style:italic;margin-top:6px}
+        .q-speaker{display:inline-block;margin-top:10px;font-size:13px;cursor:pointer;padding:4px 12px;border-radius:10px}
+        .q-speaker.quiz{color:#5b6abf;background:#eef1f8}
+        .q-speaker.test{color:#c8933b;background:#fef4e0}
+        .q-speaker.exam{color:#d46464;background:#fef0f0}
+
+        .opts{display:flex;flex-direction:column;gap:10px}
+        .opt-btn{padding:16px 16px;border-radius:14px;border:1px solid #f0f0f0;background:#fff;font-size:17px;cursor:pointer;text-align:left;transition:all .15s;font-weight:500}
+        .opt-btn:active{transform:scale(.98)}
+        .opt-btn.correct{background:#eef7ee;border-color:#5a9e6f;color:#5a9e6f;font-weight:700}
+        .opt-btn.wrong{background:#fef0f0;border-color:#d46464;color:#d46464;font-weight:700}
+
+        .spell-display{display:flex;justify-content:center;gap:8px;margin-bottom:20px;min-height:50px;align-items:center;flex-wrap:wrap}
+        .spell-char{width:44px;height:56px;border-bottom:4px solid #5b6abf;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:700;border-radius:4px 4px 0 0}
+        .spell-char.test-mode{border-color:#c8933b}.spell-char.exam-mode{border-color:#d46464}
+        .spell-char.wrong{color:#d46464;border-color:#d46464}.spell-char.empty{border-color:#ddd;color:#ccc}
+
+        .keyboard{display:flex;flex-direction:column;gap:6px;user-select:none}
+        .kb-row{display:flex;justify-content:space-evenly;gap:3px}
+        .kb-key{width:30px;height:44px;border-radius:10px;border:1px solid #e5e7eb;background:#fff;font-size:17px;font-weight:600;color:#374151;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.06);flex-shrink:1}
+        .kb-key:active{background:#e5e7eb;transform:scale(.93)}
+        .kb-key.pressed.quiz{background:#5b6abf;color:#fff;border-color:#5b6abf}
+        .kb-key.pressed.test{background:#c8933b;color:#fff;border-color:#c8933b}
+        .kb-key.pressed.exam{background:#d46464;color:#fff;border-color:#d46464}
+        .kb-backspace{width:48px;background:#f3f4f6;font-size:20px;border-color:#d1d5db}
+        .kb-backspace:active{background:#d1d5db;transform:scale(.93)}
+        .kb-space{flex:1;max-width:160px}
+        .kb-status{text-align:center;font-size:13px;color:#999;margin-top:8px;min-height:18px}
+        .kb-status.error{color:#d46464;font-weight:600}
+
+        .test-result{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px}
+        .test-result.hidden{display:none}
+        .test-result-icon{font-size:56px;margin-bottom:14px}
+        .test-result-score{font-size:56px;font-weight:800;margin-bottom:2px}
+        .test-result-score.quiz{color:#5b6abf}.test-result-score.test{color:#c8933b}.test-result-score.exam{color:#d46464}
+        .test-result-sub{font-size:16px;margin-bottom:24px}.test-result-sub.pass{color:#5a9e6f}.test-result-sub.fail{color:#d46464}
+        .rstats{display:flex;gap:12px;margin-bottom:20px;width:100%}
+        .rstat{flex:1;background:#fafafa;border-radius:12px;padding:12px 6px;text-align:center}.rstat .val{font-size:24px;font-weight:700}.rstat .lbl{font-size:12px;color:#999;margin-top:2px}
+        .rstat.good .val{color:#5a9e6f}.rstat.bad .val{color:#d46464}
+        .pass-line-box{width:100%;background:#fafafa;border-radius:14px;padding:14px;text-align:center;margin-bottom:20px;font-size:14px;color:#999}
+        .pass-line-box strong{font-size:18px;color:#5b6abf}.pass-line-box.test strong{color:#c8933b}.pass-line-box.exam strong{color:#d46464}
+        .btn-test-primary{width:100%;padding:18px;border-radius:16px;border:none;font-size:18px;font-weight:700;cursor:pointer;transition:transform .1s;text-align:center;display:block}
+        .btn-test-primary:active{transform:scale(.98)}
+        .btn-test-primary.quiz{background:linear-gradient(135deg,#5b6abf,#4a57a5);color:#fff;box-shadow:0 4px 20px rgba(74,87,165,.2)}
+        .btn-test-primary.test{background:linear-gradient(135deg,#c8933b,#a67c2e);color:#fff;box-shadow:0 4px 20px rgba(168,124,46,.2)}
+        .btn-test-primary.exam{background:linear-gradient(135deg,#d46464,#b84c4c);color:#fff;box-shadow:0 4px 20px rgba(180,76,76,.2)}
+        .btn-test-ghost{width:100%;padding:14px;border-radius:16px;border:none;background:#f5f5f5;color:#777;font-size:15px;font-weight:600;cursor:pointer;margin-top:8px;text-align:center;display:block}
+
+        /* 心流轻提示条 */
+        .no-words-hint{position:absolute;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.4);cursor:pointer}
+        .no-words-hint.hidden{display:none}
+        .nwh-card{background:#fff;border-radius:24px;padding:32px 28px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.12);max-width:280px}
+        .nwh-icon{font-size:48px;margin-bottom:12px}
+        .nwh-title{font-size:19px;font-weight:700;color:#1f2937;margin-bottom:6px}
+        .nwh-sub{font-size:14px;color:#9ca3af;line-height:1.5}
+        .flow-toast{position:absolute;bottom:0;left:0;right:0;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.08);z-index:70;padding:14px 20px 18px;transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.72,0,1)}
+        .flow-toast.show{transform:translateY(0)}
+        .flow-toast-msg{font-size:14px;font-weight:600;color:#374151;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+        .flow-toast-btns{display:flex;gap:8px}
+        .flow-toast-btn{flex:1;padding:10px;border-radius:12px;border:none;font-size:14px;font-weight:600;cursor:pointer}
+        .flow-toast-btn.primary{background:linear-gradient(135deg,#5b6abf,#4a57a5);color:#fff}
+        .flow-toast-btn.ghost{background:#f3f4f6;color:#6b7280}
+
+        /* 闪卡心流变色 */
+        .fc-front.streak-correct-1{background:linear-gradient(135deg,#d1fae5,#a7f3d0);border-color:#6ee7b7}
+        .fc-front.streak-correct-3{background:linear-gradient(135deg,#86efac,#6ee7b7);border-color:#4ade80;box-shadow:0 0 18px rgba(34,197,94,.2)}
+        .fc-front.streak-correct-5{background:linear-gradient(135deg,#fef3c7,#fde68a);border-color:#facc15;box-shadow:0 0 24px rgba(250,204,21,.3)}
+        .fc-front.streak-correct-5::after{content:'✨';position:absolute;top:10px;right:14px;font-size:18px;animation:twinkle 1.5s ease-in-out infinite}
+        .fc-front.streak-wrong-1{background:linear-gradient(135deg,#fed7aa,#fdc4a0);border-color:#fdba74}
+        .fc-front.streak-wrong-2{background:linear-gradient(135deg,#fdba74,#fb923c);border-color:#f97316}
+        @keyframes twinkle{0%,100%{opacity:.5;transform:scale(.9)}50%{opacity:1;transform:scale(1.1)}}
+
+        /* Splash 启动页 */
+        .splash-view{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;text-align:center}
+        .splash-view.hidden{display:none}
+        .splash-icon{font-size:56px;margin-bottom:12px}
+        .splash-title{font-size:26px;font-weight:800;color:#1f2937;margin-bottom:4px}
+        .splash-sub{font-size:14px;color:#9ca3af;margin-bottom:20px}
+        .pwa-install-btn{display:block;margin-top:16px;padding:10px 28px;background:#5b6abf;color:#fff;border:none;border-radius:24px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+        .pwa-install-btn:active{background:#4f5daf}
+        .uc-row{display:flex;gap:16px;justify-content:center;margin-bottom:20px}
+        .uc-slot{width:72px;height:72px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;font-size:12px;font-weight:600;transition:all .15s}
+        .uc-slot.filled{background:#eef2ff;color:#5b6abf;border:2px solid #5b6abf}
+        .uc-slot.filled:active{transform:scale(.95)}
+        .uc-slot.empty{border:2px dashed #d1d5db;color:#d1d5db}
+        .uc-slot.empty:hover{border-color:#5b6abf;color:#5b6abf}
+        .uc-slot .uc-name{font-size:13px;text-align:center;line-height:1.2;max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .uc-slot .uc-icon{font-size:18px}
+        .uc-slot .uc-del-btn{position:absolute;top:-4px;right:-4px;width:20px;height:20px;border-radius:50%;background:#fef2f2;color:#dc2626;border:1px solid #fecaca;font-size:11px;line-height:18px;text-align:center;cursor:pointer;z-index:1;display:none}
+        .uc-slot.filled .uc-del-btn{display:block}
+        .uc-del-btn:hover{background:#fca5a5;color:#fff}
+        /* Modal */
+        #custom-modal{position:fixed;inset:0;background:rgba(15,23,42,.6);backdrop-filter:blur(2px);z-index:200;display:flex;align-items:center;justify-content:center;padding:24px}
+        #custom-modal.hidden{display:none}
+        #custom-modal>div{background:#fff;border-radius:24px;width:100%;max-width:320px;overflow:hidden;box-shadow:0 25px 50px rgba(0,0,0,.15)}
+        #custom-modal>div>div:first-child{padding:24px;text-align:center}
+        #custom-modal>div .flex{display:flex;border-top:1px solid #f1f5f9}
+        #custom-modal>div .flex button{flex:1;padding:14px;font-size:14px;font-weight:700;border:none;cursor:pointer;background:none}
+        #custom-modal>div .flex button:first-child{color:#94a3b8}
+        #custom-modal>div .flex button:last-child{color:#5b6abf;border-left:1px solid #f1f5f9}
+
+        #pin-pad{position:absolute;inset:0;z-index:210;display:flex;align-items:flex-end;justify-content:center;padding-bottom:60px}
+        #pin-pad.hidden{display:none}
+        .pin-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.4)}
+        .pin-dialog{position:relative;background:#fff;border-radius:20px;width:auto;margin:0 auto;padding:20px 16px 24px;box-shadow:0 8px 40px rgba(0,0,0,.15)}
+        .pin-title{font-size:14px;font-weight:600;color:#1f2937;text-align:center;margin-bottom:14px}
+        .pin-dots{display:flex;gap:10px;justify-content:center;margin-bottom:16px}
+        .pin-dots span{width:12px;height:12px;border-radius:50%;background:#e5e7eb;transition:background .15s,transform .15s}
+        .pin-dots span.filled{background:#5b6abf;transform:scale(1.3)}
+        .pin-dots.wrong{animation:pinShake .35s ease}
+        .pin-dots.wrong span{background:#dc2626 !important}
+        @keyframes pinShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+        .pin-keys{display:grid;grid-template-columns:repeat(3,56px);gap:8px;justify-content:center}
+        .pin-keys button{width:56px;height:40px;border-radius:8px;border:none;font-size:20px;font-weight:600;cursor:pointer;background:#f3f4f6;color:#374151;transition:all .1s}
+        .pin-keys button:active{background:#e5e7eb;transform:scale(.94)}
+        .pin-key-empty{visibility:hidden}
+        .pin-key-back{font-size:14px !important}
+
+        .hidden{display:none!important}
+
+        @media (max-width: 500px) {
+            html, body {
+                margin: 0;
+                padding: 0;
+                width: 100%;
+                height: 100%;
+                overflow: hidden;
+                overscroll-behavior: none;
+            }
+            html {
+                position: fixed;
+            }
+            body {
+                display: block;
+                background: #fff;
+                min-height: auto;
+                position: fixed;
+                inset: 0;
+            }
+            .phone {
+                width: 100%;
+                height: 100%;
+                border-radius: 0;
+                box-shadow: none;
+            }
+            .header-bar {
+                padding-top: calc(16px + env(safe-area-inset-top, 0px));
+            }
+            .bottom-bar {
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+            }
+            .tab-bar {
+                padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+            }
+            .flow-toast {
+                padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+            }
+            .splash-view {
+                padding-top: env(safe-area-inset-top, 0px);
+            }
+            #custom-modal {
+                padding-top: env(safe-area-inset-top, 0px);
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+            }
+            #pin-pad {
+                padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+            }
+            .pin-dialog {
+                margin-bottom: env(safe-area-inset-bottom, 0px);
+            }
+            .test-setup, .test-active, .test-result {
+                padding-top: env(safe-area-inset-top, 0px);
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+            }
+            .fc-wrapper {
+                max-height: none;
+            }
+            .challenge-view {
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .fc-word { font-size: 30px; }
+            .fc-meaning { font-size: 20px; }
+            .q-word { font-size: 28px; }
+            .q-word.cn { font-size: 24px; }
+            .kb-key { width: 26px; height: 40px; font-size: 15px; }
+            .kb-row { gap: 2px; }
+            .keyboard { gap: 4px; }
+            .test-active { padding: 12px; padding-top: calc(12px + env(safe-area-inset-top, 0px)); padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+            .opt-btn { padding: 12px 14px; font-size: 15px; }
+            .spell-char { width: 38px; height: 48px; font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+
+    <div class="header-bar" id="header-bar">
+        <div class="top-row">
+            <div style="display:flex;align-items:center;gap:10px">
+                <button class="header-btn home-btn" onclick="goToSplash()">🏠</button>
+                <span class="app-title">英语背单词</span>
+            </div>
+            <div class="header-actions">
+                <button class="header-btn dev-btn" id="btn-dev-toggle" onclick="toggleDevPanel()">⚙</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="dev-panel" id="dev-panel">
+        <div class="dev-title">🔧 开发模式</div>
+        <div class="dev-row">
+            <div class="dev-item">
+                <label>学习组</label>
+                <input type="range" id="dev-learn" min="2" max="30" value="20">
+                <span class="dev-val" id="dev-learn-val">20</span>
+            </div>
+            <div class="dev-item">
+                <label>Quiz题数</label>
+                <input type="range" id="dev-quiz" min="2" max="20" value="10">
+                <span class="dev-val" id="dev-quiz-val">10</span>
+            </div>
+        </div>
+        <div class="dev-btns">
+            <button class="dev-btn-sm" onclick="timeSkip(5)">+5分</button>
+            <button class="dev-btn-sm" onclick="timeSkip(60)">+1时</button>
+            <button class="dev-btn-sm" onclick="timeSkip(1440)">+1天</button>
+        </div>
+        <div class="dev-row" style="margin-top:6px">
+            <span style="font-size:9px;font-weight:600;color:#b45309">艾宾浩斯</span>
+            <button id="dev-ebb-accel" onclick="toggleEbbAccel()" style="font-size:10px;padding:2px 10px;border-radius:6px;border:none;cursor:pointer;background:#e5e7eb;color:#6b7280;font-weight:600">关闭</button>
+        </div>
+        <div class="dev-btns" style="margin-top:6px">
+            <button class="dev-btn-sm" style="background:#fee2e2;color:#dc2626" onclick="resetSystem()">硬重置</button>
+            <button class="dev-btn-sm" onclick="location.reload()">软刷新</button>
+        </div>
+    </div>
+
+    <div class="content-area">
+
+        <!-- Splash 启动页 -->
+        <div class="splash-view" id="splash-view">
+            <div class="splash-icon">📚</div>
+            <div class="splash-title">英语背单词</div>
+            <div class="splash-sub" id="splash-hint">请先创建一个用户</div>
+            <div class="uc-row" id="user-chips">
+                <div class="uc-slot" id="uc-slot-0"></div>
+                <div class="uc-slot" id="uc-slot-1"></div>
+                <div class="uc-slot" id="uc-slot-2"></div>
+            </div>
+            <button class="pwa-install-btn" id="pwa-install-btn" onclick="installPWA()">📲 安装到桌面</button>
+        </div>
+
+        <div class="home-view hidden" id="overview-view">
+            <div class="home-selectors">
+                <select id="book-select"><option value="">加载中...</option></select>
+                <select id="unit-select" disabled><option value="">请先选择词库</option></select>
+            </div>
+            <div class="home-search">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="word-search" placeholder="搜索单词或中文含义...">
+            </div>
+            <div class="test-stats" id="test-stats" style="display:none;padding:0 16px 6px;flex-shrink:0">
+                <div class="test-stats-row" id="test-stats-row"></div>
+            </div>
+            <div class="mini-stats" style="padding:4px 16px 6px;flex-shrink:0">
+                <span class="ms-pct" id="stat-progress-percent">0%</span>
+                <div class="ms-bar"><div class="ms-bar-fill" id="stat-progress-fill" style="width:0%"></div></div>
+                <span class="ms-nums"><span id="stat-mastered">0</span>已掌握 / <span id="stat-total">0</span>总词  ·  <span id="stat-mistakes">0</span>需复习</span>
+            </div>
+            <div class="ov-actions" id="ov-actions">
+                <button onclick="splashImport()">📥 导入</button>
+                <button onclick="splashExport()">📤 导出</button>
+                <button onclick="document.getElementById('txt-upload').click()">📂 加词库</button>
+                <button onclick="resetUserProgress()">🗑️ 重置</button>
+            </div>
+            <input type="file" id="txt-upload" accept=".txt" style="display:none" onchange="handleTxtUpload(this.files[0])">
+
+            <div class="word-scroll" id="word-list">
+                <div class="empty-hint">请选择词库和单元开始学习</div>
+            </div>
+        </div>
+
+        <div class="flash-view hidden" id="flash-view">
+            <div class="fc-area">
+                <div class="fc-auto-bar" id="fc-auto-bar"><div class="fc-auto-fill" id="fc-auto-fill" style="width:100%"></div></div>
+                <div class="fc-wrapper" id="fc-container">
+                    <div class="fc-inner" id="fc-inner">
+                        <div class="fc-front" id="fc-front">
+                            <div class="fc-word" id="fc-word">Word</div>
+                            <div class="fc-phonetic" id="fc-phonetic"></div>
+                            <div style="display:flex;gap:8px;margin-top:12px" onclick="event.stopPropagation()">
+                                <button class="fc-speaker-btn" onclick="speak(document.getElementById('fc-word').textContent,0.85)">🔊 正常</button>
+                                <button class="fc-speaker-btn slow" onclick="speak(document.getElementById('fc-word').textContent,0.4)">🐌 慢速</button>
+                            </div>
+                        </div>
+                        <div class="fc-back">
+                            <div class="fc-meaning" id="fc-meaning">释义</div>
+                            <div style="display:flex;align-items:center;gap:6px;margin-top:10px">
+                                <span style="color:#818cf8;font-size:14px" id="fc-back-word">Word</span>
+                                <button style="background:none;border:none;cursor:pointer;font-size:14px" onclick="event.stopPropagation();speak(document.getElementById('fc-word').textContent,0.85)">🔊</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="fc-progress" id="fc-progress"></div>
+            <div class="fc-controls">
+                <button class="fc-btn-wrong" onclick="markMistake()">不认识</button>
+                <button class="fc-btn-right" id="btn-fc-right" onclick="markSuccess()">已掌握</button>
+            </div>
+        </div>
+
+        <div class="challenge-view hidden" id="challenge-view">
+            <div class="challenge-card quiz" id="card-quiz" onclick="guardedQuizStart()">
+                <div class="cc-icon">📝</div>
+                <div class="cc-body">
+                    <div class="cc-title">闪卡小测</div>
+                    <div class="cc-meta" id="card-quiz-meta">10 题 · 2 分钟 · 通过率 ≥ 90%</div>
+                </div>
+                <span class="cc-status ready" id="card-quiz-status">可测试</span>
+            </div>
+            <div class="challenge-card test" id="card-test" onclick="unlockTestCheck()">
+                <div class="cc-icon">📋</div>
+                <div class="cc-body">
+                    <div class="cc-title">单元测试</div>
+                    <div class="cc-meta" id="card-test-meta">30 题 · 10 分钟 · 需 Quiz 全通过后解锁</div>
+                </div>
+                <span class="cc-status locked-status" id="card-test-status">未解锁</span>
+            </div>
+            <div class="challenge-card exam" id="card-exam" onclick="unlockExamCheck()">
+                <div class="cc-icon">🏆</div>
+                <div class="cc-body">
+                    <div class="cc-title">词库大考</div>
+                    <div class="cc-meta" id="card-exam-meta">50 题 · 20 分钟 · 需 Test 通过后解锁</div>
+                </div>
+                <span class="cc-status locked-status" id="card-exam-status">未解锁</span>
+            </div>
+        </div>
+
+        <div class="quiz-view hidden" id="quiz-view">
+            <div class="test-setup hidden" id="quiz-setup">
+                <div class="test-setup-icon">📝</div>
+                <div class="test-setup-title">闪卡小测</div>
+                <div class="test-setup-meta"><span>📋 10 题</span><span>⏱ 2 分钟</span><span>📊 通过率 ≥ 90%</span><span>🎲 随机出题</span></div>
+                <button class="btn-test-start quiz" onclick="startTestEngine('quiz')">开始测试</button>
+            </div>
+            <div class="test-setup hidden" id="test-setup">
+                <div class="test-setup-icon">📋</div>
+                <div class="test-setup-title">单元测试</div>
+                <div class="test-setup-meta"><span>📋 30 题</span><span>⏱ 10 分钟</span><span>📊 通过率 ≥ 90%</span><span>🎲 随机出题</span></div>
+                <button class="btn-test-start test" onclick="startTestEngine('test')">开始单元测</button>
+                <button class="btn-test-ghost" onclick="switchMode('learn')">返回</button>
+            </div>
+            <div class="test-setup hidden" id="exam-entrance">
+                <div style="font-size:11px;font-weight:700;color:#d46464;background:#fef0f0;padding:3px 12px;border-radius:16px;margin-bottom:16px">🏆 词库大考</div>
+                <div style="font-size:56px;margin-bottom:12px">📚</div>
+                <div class="test-setup-title" id="exam-book-name">词库大考</div>
+                <div style="font-size:13px;color:#999;margin-bottom:6px">全部单元已攻克，整本词库综合测验</div>
+                <div class="test-setup-meta"><span>📋 50 题</span><span>⏱ 20 分钟</span><span>📊 通过率 ≥ 90%</span><span>🎲 随机出题</span></div>
+                <button class="btn-test-start exam" onclick="startTestEngine('exam')">开始考试</button>
+                <button class="btn-test-ghost" onclick="switchMode('learn')">返回</button>
+            </div>
+
+            <div class="test-active hidden" id="test-active">
+                <div class="test-top-bar"><span class="test-badge quiz" id="test-badge">📝 闪卡小测</span><span class="test-type-tag choice quiz-color" id="test-type-tag">选择题</span></div>
+                <div class="timer-row"><span>⏱</span><div class="timer-bar"><div class="timer-fill green" id="timer-fill" style="width:100%"></div></div><span class="timer-text" id="timer-text">2:00</span></div>
+                <div class="q-row"><span id="q-progress">第 1 / 10 题</span><span class="q-score quiz" id="q-score">正确 0</span></div>
+                <div class="q-card"><div class="q-word" id="q-word">chocolate</div><div class="q-phonetic" id="q-phonetic"></div><span class="q-speaker quiz" id="q-speaker" onclick="readCurrentWord()">🔊 朗读</span></div>
+                <div class="opts" id="choice-opts"></div>
+                <div class="hidden" id="spell-area">
+                    <div class="spell-display" id="spell-display"></div>
+                    <div class="keyboard" id="keyboard"></div>
+                    <div class="kb-status" id="kb-status">点击字母拼写单词</div>
+                </div>
+            </div>
+
+            <div class="test-result hidden" id="test-result">
+                <div class="test-result-icon" id="test-result-icon">🏆</div>
+                <div class="test-result-score quiz" id="test-result-score">90%</div>
+                <div class="test-result-sub pass" id="test-result-sub"></div>
+                <div class="rstats">
+                    <div class="rstat good"><div class="val" id="r-correct">9</div><div class="lbl">正确</div></div>
+                    <div class="rstat bad"><div class="val" id="r-wrong">1</div><div class="lbl">错误</div></div>
+                    <div class="rstat"><div class="val" style="color:#2d2d2d" id="r-total">10</div><div class="lbl">总题数</div></div>
+                </div>
+                <div class="pass-line-box" id="pass-line-box"><span>通过标准</span> <strong id="pass-score">正确率 ≥ 90%</strong></div>
+                <div id="test-result-btns" style="width:100%"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-bar">
+        <div class="tab-bar">
+            <button class="tab-btn" id="mode-challenge">挑战</button>
+            <button class="tab-btn active" id="mode-learn">学习</button>
+            <button class="tab-btn" id="mode-overview">总览</button>
+        </div>
+    </div>
+
+    <div class="no-words-hint hidden" id="no-words-hint" onclick="goToOverview()">
+        <div class="nwh-card">
+            <div class="nwh-icon">📖</div>
+            <div class="nwh-title">还没有选择词库</div>
+            <div class="nwh-sub">点此去总览选择词库和单元</div>
+        </div>
+    </div>
+
+    <div class="flow-toast hidden" id="flow-toast">
+        <div class="flow-toast-msg"><span id="flow-toast-text"></span></div>
+        <div class="flow-toast-btns">
+            <button class="flow-toast-btn primary" id="flow-toast-stay">继续学习</button>
+            <button class="flow-toast-btn ghost" id="flow-toast-go">稍后</button>
+        </div>
+    </div>
+
+    <div id="custom-modal" class="hidden">
+        <div>
+            <div>
+                <div id="modal-icon" style="font-size:40px;margin-bottom:14px">❓</div>
+                <h3 id="modal-title" style="font-size:18px;font-weight:700;color:#1e293b">确认操作</h3>
+                <p id="modal-message" style="font-size:14px;color:#64748b;margin-top:8px;line-height:1.6"></p>
+            </div>
+            <div class="flex">
+                <button id="modal-cancel">取消</button>
+                <button id="modal-confirm">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pin-pad" class="hidden">
+        <div class="pin-backdrop" onclick="cancelPin()"></div>
+        <div class="pin-dialog">
+            <div class="pin-title" id="pin-title">输入 PIN 码</div>
+            <div class="pin-dots" id="pin-dots">
+                <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="pin-keys">
+                <button onclick="pressPinKey('1')">1</button>
+                <button onclick="pressPinKey('2')">2</button>
+                <button onclick="pressPinKey('3')">3</button>
+                <button onclick="pressPinKey('4')">4</button>
+                <button onclick="pressPinKey('5')">5</button>
+                <button onclick="pressPinKey('6')">6</button>
+                <button onclick="pressPinKey('7')">7</button>
+                <button onclick="pressPinKey('8')">8</button>
+                <button onclick="pressPinKey('9')">9</button>
+                <button class="pin-key-empty"></button>
+                <button onclick="pressPinKey('0')">0</button>
+                <button class="pin-key-back" onclick="pressPinKey('back')">⌫</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script src="data/words.js"></script>
+<script src="js/state.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/toast.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/flow.js"></script>
+<script src="js/test.js"></script>
+<script src="js/app.js"></script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then(function(reg) {
+    console.log('SW registered', reg.scope);
+  }).catch(function(err) {
+    console.log('SW failed', err);
+  });
+}
+
+var _pwaInstallEvent = null;
+
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  _pwaInstallEvent = e;
+});
+
+function installPWA() {
+  if (_pwaInstallEvent) {
+    _pwaInstallEvent.prompt();
+    _pwaInstallEvent.userChoice.then(function(result) {
+      console.log('PWA choice:', result.outcome);
+      _pwaInstallEvent = null;
+    });
+    return;
+  }
+
+  var ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua)) {
+    alert('📲 添加到 iPhone 桌面\n\n1. 点击浏览器底部的 分享按钮（⬆）\n2. 向下滑动找到"添加到主屏幕"\n3. 点击右上角"添加"即可\n\n之后会像 App 一样从桌面打开！');
+  } else if (/Android/.test(ua)) {
+    alert('📲 添加到 Android 桌面\n\n1. 点击浏览器右上角菜单（⋮）\n2. 选择"添加到主屏幕"或"安装应用"\n3. 确认后桌面就会出现图标');
+  } else {
+    alert('📲 安装到桌面\n\n点击浏览器地址栏右侧的安装图标\n或菜单中的"安装"/"添加到主屏幕"\n\n之后可以像 App 一样打开！');
+  }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+check.py
+test_regression.py
+PRD.md
+handover.md
+progress.md
